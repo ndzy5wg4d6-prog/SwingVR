@@ -204,6 +204,7 @@ AFRAME.registerComponent('swing', {
         const pull = -move.dot(look);
         if (now.y < headHeight * 0.65 && pull > 0 && move.length() < 0.2) {
           rig.addScaledVector(look, pull * 2);
+          <script src="badge.js"></script>
         }
         hand.before = now.clone();
       });
