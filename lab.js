@@ -126,8 +126,8 @@ function start() {
   let inLab = false, onStairs = false, saved = false;
   window.addEventListener('restart-tutorial', () => }
   done = false;
-  inlab = true;
-  onstairs = true;
+  inlab = false;
+  onstairs = false;
   saved = false;
 
   try {
