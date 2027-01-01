@@ -1,6 +1,85 @@
-
-
-
-
-
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SwingVR</title>
 <script src="https://cdn.jsdelivr.net/npm/aframe@1.7.0/dist/aframe.min.js"></script>
+<script>
+// Hold grip or trigger next to a branch to grab it. Pull to move, let go to fly.
+AFRAME.registerComponent('swing', {
+  init: function () {
+    this.hands = [...this.el.querySelectorAll('.hand')];
+    this.branches = [...this.el.sceneEl.querySelectorAll('.branch')];
+    this.velocity = new THREE.Vector3();
+    this.last = new THREE.Vector3();
+    this.point = new THREE.Vector3();
+    this.holding = null;
+    this.hands.forEach(hand => {
+      ['gripdown', 'triggerdown'].forEach(name => hand.addEventListener(name, () => this.grab(hand)));
+      ['gripup', 'triggerup'].forEach(name => hand.addEventListener(name, () => {
+        if (this.holding === hand) this.holding = null;
+      }));
+    });
+  },
+
+  grab: function (hand) {
+    hand.object3D.getWorldPosition(this.point);
+    const near = this.branches.some(branch => {
+      const b = branch.object3D.position;
+      const half = branch.getAttribute('width') / 2;
+      const x = THREE.MathUtils.clamp(this.point.x, b.x - half, b.x + half);
+      return Math.hypot(this.point.x - x, this.point.y - b.y, this.point.z - b.z) < 0.25;
+    });
+    if (!near) return;
+    this.holding = hand;
+    this.last.copy(hand.object3D.position);
+    this.velocity.set(0, 0, 0);
+  },
+
+  tick: function (time, ms) {
+    const dt = Math.min(ms / 1000, 0.05);
+    if (!dt) return;
+    const rig = this.el.object3D.position;
+
+    if (this.holding) {
+      // Move the player the opposite way to the hand
+      const move = this.last.clone().sub(this.holding.object3D.position);
+      rig.add(move);
+      this.velocity.lerp(move.divideScalar(dt), 0.3);
+      this.last.copy(this.holding.object3D.position);
+    } else {
+      this.velocity.y -= 9.8 * dt;
+      rig.addScaledVector(this.velocity, dt);
+    }
+
+    if (rig.y <= 0) {
+      rig.y = 0;
+      if (!this.holding) this.velocity.set(0, 0, 0);
+    }
+  }
+});
+</script>
+</head>
+<body>
+<a-scene>
+  <a-sky color="#7ec8ff"></a-sky>
+  <a-plane rotation="-90 0 0" width="40" height="40" color="#4f8a3a"></a-plane>
+
+  <!-- Branches to swing on -->
+  <a-box class="branch" position="0 1.5 -0.6" width="2" height="0.1" depth="0.1" color="#7a4a21"></a-box>
+  <a-box class="branch" position="0 2.0 -2" width="2" height="0.1" depth="0.1" color="#7a4a21"></a-box>
+  <a-box class="branch" position="0 2.4 -3.6" width="2" height="0.1" depth="0.1" color="#7a4a21"></a-box>
+
+  <!-- The player -->
+  <a-entity swing>
+    <a-camera position="0 1.6 0" wasd-controls="enabled: false"></a-camera>
+    <a-entity class="hand" oculus-touch-controls="hand: left">
+      <a-sphere radius="0.06" color="#8b4a2b"></a-sphere>
+    </a-entity>
+    <a-entity class="hand" oculus-touch-controls="hand: right">
+      <a-sphere radius="0.06" color="#8b4a2b"></a-sphere>
+    </a-entity>
+  </a-entity>
+</a-scene>
+</body>
+</html>
