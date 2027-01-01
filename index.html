@@ -5,30 +5,136 @@
 <title>SwingVR</title>
 <script src="https://cdn.jsdelivr.net/npm/aframe@1.7.0/dist/aframe.min.js"></script>
 <script>
-// Hold grip or trigger next to a branch to grab it. Pull to move, let go to fly.
+// Makes one shape and adds it to a parent
+function make(parent, tag, settings) {
+  const el = document.createElement(tag);
+  for (const key in settings) el.setAttribute(key, settings[key]);
+  parent.appendChild(el);
+  return el;
+}
+const box = (p, pos, w, h, d, color) => make(p, 'a-box', {position: pos, width: w, height: h, depth: d, color: color});
+const ball = (p, pos, r, color) => make(p, 'a-sphere', {position: pos, radius: r, color: color, 'segments-width': 8, 'segments-height': 6});
+
+// Monkey hands. Grip or trigger closes fingers, A or X closes the thumb.
+AFRAME.registerComponent('monkey-hand', {
+  schema: {type: 'string'},
+  init: function () {
+    const side = this.data === 'left' ? 1 : -1;
+    const fur = '#8b4a2b';
+    box(this.el, '0 0 0.03', 0.08, 0.035, 0.09, fur);
+    box(this.el, '0 0 0.16', 0.07, 0.06, 0.18, fur);
+    const fingers = [-0.03, -0.01, 0.01, 0.03].map(x => {
+      const f = make(this.el, 'a-entity', {position: x + ' 0 -0.015'});
+      box(f, '0 0 -0.035', 0.017, 0.022, 0.07, '#5a2d18');
+      return f;
+    });
+    const thumb = make(this.el, 'a-entity', {position: (side * 0.045) + ' 0 0.03', rotation: '0 ' + (side * -40) + ' 0'});
+    box(thumb, '0 0 -0.03', 0.022, 0.025, 0.06, '#5a2d18');
+    const curl = angle => fingers.forEach(f => f.setAttribute('rotation', angle + ' 0 0'));
+    const on = (names, fn) => names.forEach(n => this.el.addEventListener(n, fn));
+    on(['gripdown', 'triggerdown'], () => curl(-80));
+    on(['gripup', 'triggerup'], () => curl(0));
+    on(['abuttondown', 'xbuttondown'], () => thumb.setAttribute('rotation', '-50 ' + (side * 20) + ' 0'));
+    on(['abuttonup', 'xbuttonup'], () => thumb.setAttribute('rotation', '0 ' + (side * -40) + ' 0'));
+  }
+});
+
+// Builds the cave, forest and cabin
+AFRAME.registerComponent('world', {
+  init: function () {
+    const w = this.el;
+    // Cave floor is 8 metres up
+    box(w, '0 7.75 -1', 6, 0.5, 8, '#6b6b70');
+    box(w, '0 3.75 -0.5', 6, 7.5, 7, '#55555c');
+    box(w, '-3.2 10 -1', 0.5, 4, 8, '#5e5e66');
+    box(w, '3.2 10 -1', 0.5, 4, 8, '#5e5e66');
+    box(w, '0 10 3.2', 7, 4, 0.5, '#505058');
+    box(w, '0 12.2 0', 7, 0.5, 6.5, '#48484f');
+    for (let i = 0; i < 24; i++) {
+      ball(w, (i % 2 ? 3 : -3) + ' ' + (8 + (i % 5) * 0.8) + ' ' + (2.5 - (i % 8)), 0.45, i % 3 ? '#6b6b70' : '#4d4d55');
+    }
+    make(w, 'a-text', {value: 'HOLD TRIGGER on a branch\nPull down and back\nLet go to swing!', position: '-1.8 9.8 -2', rotation: '0 35 0', align: 'center', width: 3});
+    make(w, 'a-text', {value: 'Swing out and\nJUMP into the forest!', position: '1.8 9.6 -3.5', rotation: '0 -35 0', align: 'center', width: 3});
+    // Branches
+    [[-0.6, 9.4], [-1.9, 9.6], [-3.2, 9.7], [-4.5, 9.8], [-6, 9.6]].forEach(b => {
+      const branch = box(w, '0 ' + b[1] + ' ' + b[0], 2, 0.1, 0.1, '#7a4a21');
+      branch.classList.add('branch');
+      ball(w, '1.1 ' + b[1] + ' ' + b[0], 0.2, '#2f8f2f');
+      ball(w, '-1.1 ' + b[1] + ' ' + b[0], 0.2, '#2f8f2f');
+    });
+    // Forest
+    for (let i = 0; i < 70; i++) {
+      const x = (i % 2 ? 1 : -1) * (5 + (i * 7) % 20);
+      const z = 10 - (i * 11) % 50;
+      const h = 3 + (i % 4);
+      box(w, x + ' ' + h / 2 + ' ' + z, 0.6, h, 0.6, '#6a4020');
+      ball(w, x + ' ' + (h + 0.6) + ' ' + z, 1.6, i % 3 ? '#2f8f2f' : '#3fa83f');
+    }
+    for (let i = 0; i < 40; i++) {
+      box(w, ((i * 7) % 17 - 8) + ' 0.01 ' + (-6 - (i * 5) % 30), 1.5, 0.02, 1, '#6b4a2a');
+    }
+    // Cabin
+    box(w, '-4 1.25 -14', 0.2, 2.5, 4, '#8a5a30');
+    box(w, '-2 1.25 -16', 4, 2.5, 0.2, '#7d502a');
+    box(w, '0 1.25 -14', 0.2, 2.5, 4, '#8a5a30');
+    box(w, '-2 2.65 -14', 4.6, 0.3, 4.6, '#5a341c');
+    box(w, '-2 1.2 -15.7', 0.9, 0.6, 0.1, '#222222');
+    box(w, '-2 1.2 -15.64', 0.8, 0.5, 0.02, '#3cd070');
+  }
+});
+
+// Black loading screen with a waving monkey
+AFRAME.registerComponent('loading', {
+  init: function () {
+    const m = make(this.el, 'a-entity', {position: '0 1.4 -2'});
+    const fur = '#a0582f';
+    ball(m, '0 0 0', 0.28, fur);
+    ball(m, '-0.28 0.05 0', 0.1, fur);
+    ball(m, '0.28 0.05 0', 0.1, fur);
+    ball(m, '0 -0.06 0.2', 0.15, '#e0b48a');
+    ball(m, '-0.09 0.08 0.26', 0.035, '#111111');
+    ball(m, '0.09 0.08 0.26', 0.035, '#111111');
+    ball(m, '0 -0.45 0', 0.22, fur);
+    const arm = make(m, 'a-entity', {position: '0.18 -0.35 0', animation: 'property: rotation; from: 0 0 -10; to: 0 0 35; dir: alternate; loop: true; dur: 350'});
+    box(arm, '0.18 0.18 0', 0.09, 0.5, 0.09, fur).setAttribute('rotation', '0 0 -45');
+    ball(arm, '0.36 0.36 0', 0.09, '#5a2d18');
+    make(m, 'a-text', {value: 'SwingVR\nLoading...', position: '0 0.6 0', align: 'center', width: 3});
+    const done = () => setTimeout(() => {
+      this.el.setAttribute('visible', false);
+      document.querySelector('[world]').setAttribute('visible', true);
+      document.querySelector('a-sky').setAttribute('color', '#7ec8ff');
+    }, 5000);
+    const scene = this.el.sceneEl;
+    scene.addEventListener('enter-vr', done, {once: true});
+  }
+});
+
+// Swinging, falling and thumbstick walking
 AFRAME.registerComponent('swing', {
   init: function () {
-    this.hands = [...this.el.querySelectorAll('.hand')];
-    this.branches = [...this.el.sceneEl.querySelectorAll('.branch')];
     this.velocity = new THREE.Vector3();
     this.last = new THREE.Vector3();
     this.point = new THREE.Vector3();
+    this.stick = {x: 0, y: 0};
     this.holding = null;
-    this.hands.forEach(hand => {
-      ['gripdown', 'triggerdown'].forEach(name => hand.addEventListener(name, () => this.grab(hand)));
-      ['gripup', 'triggerup'].forEach(name => hand.addEventListener(name, () => {
-        if (this.holding === hand) this.holding = null;
+    this.el.querySelectorAll('[monkey-hand]').forEach(hand => {
+      ['gripdown', 'triggerdown'].forEach(n => hand.addEventListener(n, () => this.grab(hand)));
+      ['gripup', 'triggerup'].forEach(n => hand.addEventListener(n, () => {
+        if (this.holding !== hand) return;
+        this.holding = null;
+        this.velocity.multiplyScalar(1.4).clampLength(0, 8);
       }));
+      hand.addEventListener('thumbstickmoved', e => { this.stick = {x: e.detail.x, y: e.detail.y}; });
     });
   },
 
   grab: function (hand) {
+    if (!document.querySelector('[world]').object3D.visible) return;
     hand.object3D.getWorldPosition(this.point);
-    const near = this.branches.some(branch => {
+    const near = [...document.querySelectorAll('.branch')].some(branch => {
       const b = branch.object3D.position;
-      const half = branch.getAttribute('width') / 2;
-      const x = THREE.MathUtils.clamp(this.point.x, b.x - half, b.x + half);
-      return Math.hypot(this.point.x - x, this.point.y - b.y, this.point.z - b.z) < 0.25;
+      const x = THREE.MathUtils.clamp(this.point.x, b.x - 1, b.x + 1);
+      return Math.hypot(this.point.x - x, this.point.y - b.y, this.point.z - b.z) < 0.6;
     });
     if (!near) return;
     this.holding = hand;
@@ -38,23 +144,33 @@ AFRAME.registerComponent('swing', {
 
   tick: function (time, ms) {
     const dt = Math.min(ms / 1000, 0.05);
-    if (!dt) return;
+    if (!dt || !document.querySelector('[world]').object3D.visible) return;
     const rig = this.el.object3D.position;
 
     if (this.holding) {
-      // Move the player the opposite way to the hand
       const move = this.last.clone().sub(this.holding.object3D.position);
       rig.add(move);
       this.velocity.lerp(move.divideScalar(dt), 0.3);
       this.last.copy(this.holding.object3D.position);
-    } else {
-      this.velocity.y -= 9.8 * dt;
-      rig.addScaledVector(this.velocity, dt);
+      return;
     }
 
-    if (rig.y <= 0) {
-      rig.y = 0;
-      if (!this.holding) this.velocity.set(0, 0, 0);
+    this.velocity.y = Math.max(this.velocity.y - 9.8 * dt, -10);
+    rig.addScaledVector(this.velocity, dt);
+
+    const inCave = rig.y > 7 && rig.z > -5 && Math.abs(rig.x) < 3;
+    const floor = inCave ? 8 : 0;
+    if (rig.y <= floor) {
+      rig.y = floor;
+      this.velocity.set(0, 0, 0);
+      // Walk the way you are looking
+      const look = new THREE.Vector3();
+      this.el.sceneEl.camera.getWorldDirection(look);
+      look.y = 0;
+      look.normalize();
+      rig.addScaledVector(look, -this.stick.y * 2 * dt);
+      rig.x += -look.z * this.stick.x * 2 * dt;
+      rig.z += look.x * this.stick.x * 2 * dt;
     }
   }
 });
@@ -62,23 +178,15 @@ AFRAME.registerComponent('swing', {
 </head>
 <body>
 <a-scene>
-  <a-sky color="#7ec8ff"></a-sky>
-  <a-plane rotation="-90 0 0" width="40" height="40" color="#4f8a3a"></a-plane>
-
-  <!-- Branches to swing on -->
-  <a-box class="branch" position="0 1.5 -0.6" width="2" height="0.1" depth="0.1" color="#7a4a21"></a-box>
-  <a-box class="branch" position="0 2.0 -2" width="2" height="0.1" depth="0.1" color="#7a4a21"></a-box>
-  <a-box class="branch" position="0 2.4 -3.6" width="2" height="0.1" depth="0.1" color="#7a4a21"></a-box>
-
-  <!-- The player -->
-  <a-entity swing>
+  <a-sky color="#000000"></a-sky>
+  <a-entity world visible="false">
+    <a-plane rotation="-90 0 0" position="0 0 -15" width="80" height="80" color="#4f8a3a"></a-plane>
+  </a-entity>
+  <a-entity loading position="0 8 0"></a-entity>
+  <a-entity swing position="0 8 0">
     <a-camera position="0 1.6 0" wasd-controls="enabled: false"></a-camera>
-    <a-entity class="hand" oculus-touch-controls="hand: left">
-      <a-sphere radius="0.06" color="#8b4a2b"></a-sphere>
-    </a-entity>
-    <a-entity class="hand" oculus-touch-controls="hand: right">
-      <a-sphere radius="0.06" color="#8b4a2b"></a-sphere>
-    </a-entity>
+    <a-entity monkey-hand="left" oculus-touch-controls="hand: left; model: false"></a-entity>
+    <a-entity monkey-hand="right" oculus-touch-controls="hand: right; model: false"></a-entity>
   </a-entity>
 </a-scene>
 </body>
