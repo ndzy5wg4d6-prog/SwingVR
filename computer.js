@@ -47,12 +47,21 @@ function start() {
   const screen = sign(1.2, 0.45, '#10401f');
   screen.position.set(-2, 1.5, -15.5);
   world.add(screen);
-
-  const nameTag = sign(0.11, 0.03, '#222222');
-  nameTag.position.set(0, 0.06, 0.16);
-  nameTag.rotation.x = -Math.PI / 2;
-  glove(left).add(nameTag);
-
+  // A copy of your monkey, to show what's above your head
+  const twin = new THREE.Group();
+  twin.position.set(-3.2, 0, -15);
+  world.add(twin);
+  const fur = new THREE.MeshLambertMaterial({color: 0x8b4a2b});
+  [[0, 0.4, 0, 0.25], [0, 0.82, 0, 0.18], [0, 0.78, 0.15, 0.09]].forEach(b => {
+    const part = new THREE.Mesh(new THREE.IcosahedronGeometry(b[3], 1), fur);
+    part.position.set(b[0], b[1], b[2]);
+    twin.add(part);
+  });
+  const nameTag = sign(0.4, 0.1, '#222222');
+  nameTag.position.set(0, 1.12, 0);
+  twin.add(nameTag);
+  let badge = null;
+  
   let tab = 'NAME', typed = '', message = '';
   const isCreator = () => CREATOR !== 0 && saved.secret === CREATOR;
 
@@ -125,14 +134,17 @@ function start() {
   const ready = [true, true];
   const tip = new THREE.Vector3();
   setInterval(() => {
-    // Badge sits beside your name, only for the creator
-    glove(left).children.forEach(o => {
-      if (o === nameTag || !o.isMesh || !o.material.map || o.el) return;
-      o.visible = isCreator();
-      o.position.set(-0.11, 0.06, 0.16);
-      o.scale.setScalar(0.8);
-    });
-    if (!world.visible) return;
+        // Badge sits above your name, only for the creator
+    if (!badge) {
+      badge = glove(left).children.find(o => o.isMesh && o.material.map && !o.el);
+      if (badge) {
+        twin.add(badge);
+        badge.position.set(0, 1.34, 0);
+        badge.rotation.set(0, 0, 0);
+        badge.scale.setScalar(2.8);
+      }
+    }
+    if (badge) badge.visible = isCreator();
     handEls.forEach((el, h) => {
       glove(el.object3D).updateWorldMatrix(true, false);
       glove(el.object3D).localToWorld(tip.set(0, 0, -0.07));
@@ -154,3 +166,4 @@ function start() {
 const go = () => setTimeout(start, 2000);
 if (scene.hasLoaded) go(); else scene.addEventListener('loaded', go);
 })();
+
