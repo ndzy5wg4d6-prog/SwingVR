@@ -124,19 +124,19 @@ function start() {
   camera.add(black);
 
   let inLab = false, onStairs = false, saved = false;
-  window.addEventListener('restart-tutorial', () => }
-  done = false;
-  inlab = false;
-  onstairs = false;
-  saved = false;
+  window.addEventListener('restart-tutorial', () => {
+    done = false;
+    inlab = false;
+    onstairs = false;
+    saved = false;
 
-  try {
-    localstorage.removeItem('gorillax-done');
-  } catch (e) {}
+    try {
+      localStorage.removeItem('gorillax-done');
+    } catch (e) {}
 
-  black.visible = false;
-  goToStairs();
-});
+    black.visible = false;
+    goToStairs();
+  }):
   setInterval(() => {
     if (!world.visible) return;
     if (done && !inLab) {
