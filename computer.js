@@ -130,7 +130,7 @@ function start() {
   button('DEL', -1.54, 0.85, 0.16, '#a33a2a');
   button('OK', -2.46, 0.85, 0.16, '#2a8a3a');
   ['NAME', 'COLOUR', 'CODE', 'CREATOR'].forEach((t, i) => button(t, -2.45 + i * 0.3, 0.72, 0.27, '#5b2d8f'));
-
+button('RESTART TUTORIAL',-1.95, 0.55, 0.75, '#b33cff');
   const ready = [true, true];
   const tip = new THREE.Vector3();
   setInterval(() => {
