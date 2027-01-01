@@ -89,7 +89,12 @@ function start() {
   }
 
   function press(key) {
-    message = '';
+    if (key === 'RESTART TUTORIAL') {
+      window.dispatchEvent(new Event('restart-tutorial'));
+      message = 'tutorial restarted!';
+      show();
+      return;
+    }
     if (['NAME', 'COLOUR', 'CODE', 'CREATOR'].includes(key)) {
       tab = key;
       typed = '';
