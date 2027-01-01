@@ -1,1 +1,63 @@
+// GorillaX: creator badge on your left wrist, and the new name
+(function () {
+document.title = 'GorillaX';
+document.querySelectorAll('[loading] a-text').forEach(t => t.setAttribute('value', 'GorillaX\nLoading...'));
 
+const img = new Image();
+img.onload = function () {
+  const w = img.width, h = img.height;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, w, h);
+  const d = data.data;
+
+  // Make the black background see-through, stopping at the red outline
+  const todo = [0], seen = new Uint8Array(w * h);
+  while (todo.length) {
+    const i = todo.pop();
+    if (seen[i]) continue;
+    seen[i] = 1;
+    if (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] > 60) continue;
+    d[i * 4 + 3] = 0;
+    if (i % w > 0) todo.push(i - 1);
+    if (i % w < w - 1) todo.push(i + 1);
+    if (i >= w) todo.push(i - w);
+    if (i < w * (h - 1)) todo.push(i + w);
+  }
+  g.putImageData(data, 0, 0);
+
+  // Cut off the empty space around the badge
+  let left = w, right = 0, top = h, bottom = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (d[(y * w + x) * 4 + 3] === 0) continue;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  const cut = document.createElement('canvas');
+  cut.width = right - left + 1;
+  cut.height = bottom - top + 1;
+  cut.getContext('2d').drawImage(c, -left, -top);
+
+  const texture = new THREE.CanvasTexture(cut);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const badge = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.12, 0.12 * cut.height / cut.width),
+    new THREE.MeshBasicMaterial({map: texture, transparent: true, side: THREE.DoubleSide, fog: false})
+  );
+  badge.position.set(0, 0.06, 0.14);
+  badge.rotation.x = -Math.PI / 2;
+
+  // Wait for the movement code to set up the hands first
+  setTimeout(() => {
+    const hand = document.querySelector('[monkey-hand=left]').object3D;
+    const glove = hand.children.find(o => o.type === 'Group' && !o.el) || hand;
+    glove.add(badge);
+  }, 2500);
+};
+img.src = 'badge.png';
+})();
