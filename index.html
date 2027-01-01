@@ -189,27 +189,9 @@ AFRAME.registerComponent('swing', {
     <a-entity monkey-hand="right" oculus-touch-controls="hand: right; model: false"></a-entity>
   </a-entity>
 </a-scene>
-</body>
-</html>
-// Monkey walk: swing a hand low and pull it back
-      const look = new THREE.Vector3();
-      this.el.sceneEl.camera.getWorldDirection(look);
-      look.y = 0;
-      look.normalize();
-      const headHeight = this.el.sceneEl.camera.el.object3D.position.y;
-      this.el.querySelectorAll('[monkey-hand]').forEach(hand => {
-        const now = hand.object3D.position;
-        const before = hand.before || now.clone();
-        const move = now.clone().sub(before);
-        const pull = -move.dot(look);
-        if (now.y < headHeight * 0.65 && pull > 0 && move.length() < 0.2) {
-          rig.addScaledVector(look, pull * 2);
-          <script src="badge.js"></script>
-        }
-        hand.before = now.clone();
-      });
 <script src="extras.js"></script>
 <script src="move.js"></script>
-          <script src="computer.js"></script>
-          <script src="lab.js"></script>
-          ?tutorial
+<script src="computer.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
